@@ -1,4 +1,4 @@
-package com.example.hypnotherapist_book_mitra
+package com.rzlandr.htappsmitra
 
 import io.flutter.embedding.android.FlutterActivity
 

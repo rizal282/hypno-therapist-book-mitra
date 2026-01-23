@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:equatable/equatable.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hypnotherapist_book_mitra/features/orders/data/model/history_model.dart';
 import 'package:hypnotherapist_book_mitra/features/orders/data/model/order_model.dart';
@@ -74,13 +75,23 @@ class OrderFailure extends OrderState {
 // --- BLoC ---
 class OrderBloc extends Bloc<OrderEvent, OrderState> {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseAuth _auth = FirebaseAuth.instance;
   StreamSubscription? _subscription;
 
   OrderBloc() : super(OrderInitial()) {
     on<LoadOrders>((event, emit) {
       emit(OrderLoading());
+      
+      final user = _auth.currentUser;
+      if (user == null) {
+        emit(OrderFailure('Sesi berakhir, silakan login kembali'));
+        return;
+      }
+
       _subscription?.cancel();
-      _subscription = _firestore.collection('bookings').snapshots().listen(
+      _subscription = _firestore.collection('bookings')
+          .where('therapistId', isEqualTo: user.uid)
+          .snapshots().listen(
         (snapshot) {
           add(UpdateOrders(snapshot.docs));
         },

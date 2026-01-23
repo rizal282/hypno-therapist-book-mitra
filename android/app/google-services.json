@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "691132595156-0gkns1368u7pa6tmlehffm85bjmjv6aq.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.rzlandr.htapps",
+            "certificate_hash": "d73e29f00fb9b8a0b2a637ce60488dbf864225d2"
+          }
+        },
+        {
           "client_id": "691132595156-6hene2j3i4pj0i1pm3vevaj41251e0qt.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
@@ -71,6 +79,14 @@
           "android_info": {
             "package_name": "com.rzlandr.htappsmitra",
             "certificate_hash": "dd9b3e42f37441a3efea6aaf0d2be1b649c9be60"
+          }
+        },
+        {
+          "client_id": "691132595156-gdau2v7rh94grvl4m9cqbc3g7fofk06m.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.rzlandr.htappsmitra",
+            "certificate_hash": "72d033e53b59579f55438b6912778501520e4b47"
           }
         },
         {

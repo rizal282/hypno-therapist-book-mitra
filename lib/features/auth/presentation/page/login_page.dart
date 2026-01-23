@@ -1,5 +1,3 @@
-
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hypnotherapist_book_mitra/features/auth/presentation/bloc/auth_bloc.dart';
@@ -47,9 +45,9 @@ class _LoginPageState extends State<LoginPage> {
       body: BlocConsumer<AuthBloc, AuthState>(
         listener: (context, state) {
           if (state is AuthFailure) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.message)),
-            );
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(state.message)));
           }
         },
         builder: (context, state) {
@@ -68,39 +66,31 @@ class _LoginPageState extends State<LoginPage> {
                     style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 32),
-                  TextFormField(
-                    controller: _emailController,
-                    decoration: const InputDecoration(
-                      labelText: 'Email',
-                      border: OutlineInputBorder(),
-                    ),
-                    validator: _validateEmail,
-                  ),
+                  _buildEmailField(),
                   const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _passwordController,
-                    decoration: const InputDecoration(
-                      labelText: 'Password',
-                      border: OutlineInputBorder(),
-                    ),
-                    obscureText: true,
-                    validator: _validatePassword,
-                  ),
+                  _buildPasswordField(),
                   const SizedBox(height: 24),
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
                       onPressed: () {
                         if (_formKey.currentState!.validate()) {
-                          context.read<AuthBloc>().add(LoginRequested(
-                                _emailController.text,
-                                _passwordController.text,
-                              ));
+                          context.read<AuthBloc>().add(
+                            LoginRequested(
+                              _emailController.text,
+                              _passwordController.text,
+                            ),
+                          );
                         }
                       },
                       child: const Text('Masuk'),
                     ),
                   ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16.0),
+                    child: Text('atau'),
+                  ),
+                  _buildGoogleLoginButton(context),
                   TextButton(
                     onPressed: () {
                       Navigator.of(context).pushReplacement(
@@ -114,6 +104,48 @@ class _LoginPageState extends State<LoginPage> {
             ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildEmailField() {
+    return TextFormField(
+      controller: _emailController,
+      decoration: const InputDecoration(
+        labelText: 'Email',
+        border: OutlineInputBorder(),
+      ),
+      validator: _validateEmail,
+    );
+  }
+
+  Widget _buildPasswordField() {
+    return TextFormField(
+      controller: _passwordController,
+      decoration: const InputDecoration(
+        labelText: 'Password',
+        border: OutlineInputBorder(),
+      ),
+      obscureText: true,
+      validator: _validatePassword,
+    );
+  }
+
+  Widget _buildGoogleLoginButton(BuildContext context) {
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton.icon(
+        icon: const Icon(Icons.login),
+        label: const Text('Masuk dengan Google'),
+        onPressed: () {
+          context.read<AuthBloc>().add(
+                AuthGoogleLoginRequested(),
+              );
+        },
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: Colors.black,
+        ),
       ),
     );
   }

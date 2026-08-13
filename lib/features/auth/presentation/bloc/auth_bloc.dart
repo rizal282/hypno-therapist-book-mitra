@@ -12,21 +12,7 @@ abstract class AuthEvent extends Equatable {
   List<Object> get props => [];
 }
 
-class LoginRequested extends AuthEvent {
-  final String email;
-  final String password;
-
-  LoginRequested(this.email, this.password);
-}
-
 class AuthCheckRequested extends AuthEvent {}
-
-class RegisterRequested extends AuthEvent {
-  final String email;
-  final String password;
-
-  RegisterRequested(this.email, this.password);
-}
 
 class LogoutRequested extends AuthEvent {}
 
@@ -68,28 +54,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       }
     });
 
-    on<LoginRequested>((event, emit) async {
-      emit(AuthLoading());
-      try {
-        UserCredential userCredential = await _firebaseAuth.signInWithEmailAndPassword(
-            email: event.email, password: event.password);
-        emit(AuthAuthenticated(userCredential.user!));
-      } catch (e) {
-        emit(AuthFailure(e.toString()));
-      }
-    });
-
-    on<RegisterRequested>((event, emit) async {
-      emit(AuthLoading());
-      try {
-        UserCredential userCredential = await _firebaseAuth.createUserWithEmailAndPassword(
-            email: event.email, password: event.password);
-        emit(AuthAuthenticated(userCredential.user!));
-      } catch (e) {
-        emit(AuthFailure(e.toString()));
-      }
-    });
-
     on<AuthGoogleLoginRequested>((event, emit) async {
       emit(AuthLoading());
       try {
@@ -101,20 +65,48 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         );
 
         final completer = Completer<User?>();
+        bool blocked = false;
 
         final sub = _googleSignIn.authenticationEvents.listen(
           (event) async {
             final user = await _handleAuthenticationEvent(event);
+            if (user == null) {
+              completer.complete(null);
+              return;
+            }
 
-            if (user != null) {
-              await _firestore.collection('therapists').doc(user.uid).set({
+            // Cegah akun yang sudah terdaftar sebagai customer (app HypnoBook)
+            // login sebagai mitra terapis.
+            final customerDoc =
+                await _firestore.collection('users').doc(user.uid).get();
+            if (customerDoc.exists) {
+              await _firebaseAuth.signOut();
+              await _googleSignIn.signOut();
+              blocked = true;
+              emit(AuthFailure(
+                'Akun ini sudah terdaftar sebagai customer di HypnoBook. '
+                'Gunakan akun Google lain untuk masuk sebagai mitra terapis.',
+              ));
+              completer.complete(null);
+              return;
+            }
+
+            // Buat profil terapis hanya sekali (saat pertama kali login),
+            // dan belum ditandai lengkap — supaya tidak langsung tampil di
+            // daftar terapis publik sebelum mitra mengisi profilnya sendiri.
+            final therapistDocRef =
+                _firestore.collection('therapists').doc(user.uid);
+            final existingTherapist = await therapistDocRef.get();
+            if (!existingTherapist.exists) {
+              await therapistDocRef.set({
                 'name': user.displayName ?? '',
                 'mitraId': user.uid,
                 'email': user.email ?? '',
-              }, SetOptions(merge: true));
+                'isProfileComplete': false,
+              });
             }
 
-            emit(AuthAuthenticated(user!));
+            emit(AuthAuthenticated(user));
             completer.complete(user);
           },
           onError: (err) {
@@ -125,12 +117,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         _googleSignIn.attemptLightweightAuthentication();
 
         final googleUser = await completer.future;
-        if (googleUser == null) {
+        if (googleUser == null && !blocked) {
           emit(AuthInitial());
-
-          await sub.cancel();
-          // return;
         }
+        await sub.cancel();
       } catch (e) {
         emit(AuthFailure(e.toString()));
       }

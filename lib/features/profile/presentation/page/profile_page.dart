@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:hypnotherapist_book_mitra/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:hypnotherapist_book_mitra/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:hypnotherapist_book_mitra/features/profile/presentation/page/edit_profile_page.dart';
+import 'package:hypnotherapist_book_mitra/features/profile/presentation/page/privacy_policy_page.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -92,6 +95,31 @@ class ProfilePage extends StatelessWidget {
                           : null,
                     ),
                   ),
+                  if (!therapist.isProfileComplete)
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.shade50,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.amber.shade200),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.info_outline, color: Colors.amber.shade800, size: 20),
+                          const SizedBox(width: 8),
+                          const Expanded(
+                            child: Text(
+                              'Profil Anda belum lengkap, sehingga belum tampil di daftar '
+                              'terapis yang dilihat klien. Lengkapi profil Anda di bawah ini.',
+                              style: TextStyle(fontSize: 13),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ListTile(
                     leading: const Icon(Icons.person_outline),
                     title: const Text('Deskripsi'),
@@ -141,19 +169,65 @@ class ProfilePage extends StatelessWidget {
                         '${therapist.practiceDays ?? "-"}\n${therapist.practiceHours ?? "-"}'),
                   ),
                   ListTile(
+                    leading: const Icon(Icons.privacy_tip_outlined),
+                    title: const Text('Kebijakan Privasi'),
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const PrivacyPolicyPage(),
+                        ),
+                      );
+                    },
+                  ),
+                  ListTile(
                     leading: const Icon(Icons.info_outline),
                     title: const Text('Tentang Aplikasi'),
                     subtitle: const Text('Versi 1.0.0 (MVP)'),
                     onTap: () {
-                      showAboutDialog(
+                      showDialog(
                         context: context,
-                        applicationName: 'Hypnotherapist Mitra',
-                        applicationVersion: '1.0.0',
-                        applicationLegalese: '© 2024 HypnoApp',
+                        builder: (context) => AlertDialog(
+                          title: const Text('HypnoBook Mitra'),
+                          content: SingleChildScrollView(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: const [
+                                Text(
+                                  'Versi 1.0.0',
+                                  style: TextStyle(color: Colors.grey),
+                                ),
+                                SizedBox(height: 4),
+                                Text(
+                                  '© 2024 HypnoApp',
+                                  style: TextStyle(color: Colors.grey, fontSize: 12),
+                                ),
+                                SizedBox(height: 12),
+                                Text(
+                                  'Aplikasi ini hanya untuk mengelola booking dan konsultasi jadwal '
+                                  'dengan klien. Tidak digunakan untuk memberikan diagnosis medis, '
+                                  'resep obat, maupun layanan penyembuhan/pengobatan apa pun.',
+                                ),
+                              ],
+                            ),
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context),
+                              child: const Text('Tutup'),
+                            ),
+                          ],
+                        ),
                       );
                     },
                   ),
                   const Divider(),
+                  ListTile(
+                    leading: const Icon(Icons.delete_forever, color: Colors.red),
+                    title: const Text('Hapus Akun', style: TextStyle(color: Colors.red)),
+                    onTap: () => _confirmDeleteAccount(context),
+                  ),
                   ListTile(
                     leading: const Icon(Icons.logout, color: Colors.red),
                     title: const Text('Keluar', style: TextStyle(color: Colors.red)),
@@ -167,5 +241,79 @@ class ProfilePage extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _confirmDeleteAccount(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus Akun'),
+        content: const Text(
+          'Akun dan data profil terapis Anda akan dihapus secara permanen dan tidak dapat '
+          'dikembalikan. Riwayat pesanan yang pernah ditangani dapat tetap disimpan untuk '
+          'kebutuhan administrasi, tapi tidak lagi terhubung dengan akun Anda.\n\n'
+          'Lanjutkan hapus akun?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Hapus', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        await FirebaseFirestore.instance
+            .collection('therapists')
+            .doc(user.uid)
+            .delete();
+        await user.delete();
+      }
+      if (context.mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+        context.read<AuthBloc>().add(LogoutRequested());
+      }
+    } on FirebaseAuthException catch (e) {
+      if (!context.mounted) return;
+      Navigator.of(context, rootNavigator: true).pop();
+      if (e.code == 'requires-recent-login') {
+        await FirebaseAuth.instance.signOut();
+        if (context.mounted) {
+          context.read<AuthBloc>().add(LogoutRequested());
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Untuk keamanan, silakan masuk ulang lalu coba hapus akun kembali.',
+              ),
+            ),
+          );
+        }
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal menghapus akun: ${e.message}')),
+        );
+      }
+    } catch (e) {
+      if (!context.mounted) return;
+      Navigator.of(context, rootNavigator: true).pop();
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Gagal menghapus akun: $e')));
+    }
   }
 }

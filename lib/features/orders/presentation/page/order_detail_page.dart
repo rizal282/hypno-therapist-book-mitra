@@ -130,7 +130,25 @@ class OrderDetailPage extends StatelessWidget {
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(16.0),
-              child: _buildInfoCard(scheduledTime),
+              child: Column(
+                children: [
+                  _buildInfoCard(scheduledTime),
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.amber.shade50,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Text(
+                      'Catatan: gunakan data ini hanya untuk konsultasi & penjadwalan sesi. '
+                      'Jangan memberikan diagnosis medis atau resep obat melalui aplikasi ini.',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           _buildBottomButtons(context),

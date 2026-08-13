@@ -29,7 +29,7 @@ class MyApp extends StatelessWidget {
         BlocProvider<OrderBloc>(create: (context) => OrderBloc()..add(LoadOrders())),
       ],
       child: MaterialApp(
-        title: 'Mitra Hypnotherapist',
+        title: 'HypnoBook Mitra',
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
           useMaterial3: true,

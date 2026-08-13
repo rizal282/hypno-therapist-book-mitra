@@ -70,11 +70,13 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
             uid: user.uid,
             name: user.displayName ?? '',
             email: user.email ?? '',
+            isProfileComplete: false,
           );
           await _firestore.collection('therapists').doc(user.uid).set({
             'name': user.displayName ?? '',
             'email': user.email ?? '',
             'photoUrl': user.photoURL ?? '',
+            'isProfileComplete': false,
           }, SetOptions(merge: true));
           emit(ProfileLoaded(newTherapist));
         }
@@ -92,6 +94,8 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           return;
         }
 
+        // Profil dianggap lengkap begitu terapis mengisi data inti ini —
+        // dari titik ini profilnya baru boleh muncul di daftar publik app klien.
         await _firestore.collection('therapists').doc(user.uid).set({
           'name': event.name,
           'phoneNumber': event.phoneNumber,
@@ -101,6 +105,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
           'practiceDays': event.practiceDays,
           'practiceHours': event.practiceHours,
           'description': event.description,
+          'isProfileComplete': true,
         }, SetOptions(merge: true));
         emit(ProfileUpdateSuccess());
         add(LoadProfile());

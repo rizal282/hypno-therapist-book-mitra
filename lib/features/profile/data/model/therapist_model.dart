@@ -14,6 +14,7 @@ class TherapistModel {
   final String? description;
   final String chatPreference;
   final bool? isAvailable;
+  final bool isProfileComplete;
 
 
   TherapistModel({
@@ -30,6 +31,7 @@ class TherapistModel {
     this.description,
     this.chatPreference = 'in_app',
     this.isAvailable,
+    this.isProfileComplete = false,
   });
 
   factory TherapistModel.fromFirestore(DocumentSnapshot doc) {
@@ -48,8 +50,9 @@ class TherapistModel {
       description: data['description'],
       chatPreference: data['chatPreference'] ?? 'in_app',
       isAvailable: data['isAvailable'] as bool?,
+      isProfileComplete: data['isProfileComplete'] as bool? ?? false,
     );
-  
+
 
   }
 }

@@ -32,6 +32,49 @@ class _HomePageState extends State<HomePage> {
         .where('isRead', isEqualTo: false)
         .where('senderId', isNotEqualTo: FirebaseAuth.instance.currentUser?.uid)
         .snapshots();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkProfileCompleteness());
+  }
+
+  Future<void> _checkProfileCompleteness() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    final doc = await FirebaseFirestore.instance
+        .collection('therapists')
+        .doc(user.uid)
+        .get();
+
+    final isProfileComplete = doc.data()?['isProfileComplete'] == true;
+    if (isProfileComplete || !mounted) return;
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(Icons.info_outline, color: Colors.amber, size: 32),
+        title: const Text('Lengkapi Profil Anda'),
+        content: const Text(
+          'Profil Anda belum lengkap, sehingga belum tampil di daftar terapis '
+          'yang dilihat klien di HypnoBook. Lengkapi profil sekarang agar klien '
+          'bisa menemukan dan membooking Anda.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Nanti'),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              setState(() {
+                _currentIndex = 3;
+              });
+            },
+            child: const Text('Lengkapi Sekarang'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
